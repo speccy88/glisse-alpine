@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b79d4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Glisse alpine</title>
+<meta name="apple-mobile-web-app-title" content="Glisse alpine">
+<meta name="description" content="Jeu de planche à neige sur 23 pistes avec défis et classements.">
+<meta property="og:title" content="Glisse alpine">
+<meta property="og:description" content="Jeu de planche à neige sur 23 pistes avec défis et classements.">
+<meta property="og:image" content="https://glisse-alpine.nice-goose-5646.chatgpt.site/icons/panda-512.png">
+<meta property="og:image:alt" content="Panda roux de Glisse alpine portant des lunettes de ski">
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" href="./icons/panda-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="./icons/panda-64.png" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="preload" as="image" href="./alpes.webp">
+<link rel="preload" as="image" href="./logo.webp">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./club.css">
+</head>
+<body>
+<main id="app">
+<div id="scene" hidden><div id="sky"></div></div>
+<section id="menu" aria-label="Menu principal">
+  <img class="cover" src="./alpes.webp" alt="" fetchpriority="high">
+  <div id="flurries"></div>
+  <div class="home">
+    <h1><img src="./logo.webp" alt="Glisse alpine" fetchpriority="high"></h1>
+    <div class="choose">
+      <div id="picker">
+        <button class="disk step" id="prev" aria-label="Piste précédente"><i data-icon="ChevronLeft"></i></button>
+        <button id="course" aria-label="Choisir une piste">
+          <strong id="name">Vallée des pins</strong>
+          <span class="sub"><span id="level" class="level"></span><span id="difficulty">Facile</span><b>·</b><span id="length">800 m</span></span>
+        </button>
+        <button class="disk step" id="next" aria-label="Piste suivante"><i data-icon="ChevronRight"></i></button>
+      </div>
+      <button id="best" hidden></button>
+      <button class="action play" id="play"><i data-icon="Play"></i>Jouer</button>
+      <nav id="clubNav" aria-label="Pistes et progression">
+        <button id="plan" aria-label="Plan des pistes"><i data-icon="MapIcon"></i>Pistes</button>
+        <button id="missions"><i data-icon="Target"></i>Défis</button>
+        <button id="ranking"><i data-icon="Trophy"></i>Classement</button>
+      </nav>
+    </div>
+  </div>
+  <button id="profile" class="ice" aria-label="Changer de profil"></button>
+  <span id="volatile" hidden>Enregistrement indisponible sur cet appareil</span>
+  <nav class="utilities" aria-label="Options du jeu">
+    <button class="disk" id="audio" aria-label="Couper le son"><i data-icon="Volume2"></i></button>
+    <button class="disk" id="guide" aria-label="Comment jouer"><i data-icon="CircleHelp"></i></button>
+    <button class="disk" id="settings" aria-label="Réglages"><i data-icon="Settings"></i></button>
+  </nav>
+</section>
+<section id="atlas" aria-label="Plan des pistes" hidden>
+  <header>
+   <button class="disk" id="closeMap" aria-label="Retour au menu"><i data-icon="ChevronLeft"></i></button>
+   <h2>Plan des pistes</h2>
+   <div id="modes" role="group" aria-label="Mode de terrain">
+    <button id="station">Station</button><button id="classic">Classique</button>
+   </div>
+   <button id="listToggle" class="ice"><i data-icon="List"></i>Liste</button>
+  </header>
+  <div id="modeInfo"></div>
+  <div id="scrollPlan"><div id="paper">
+    <div id="ranges"></div>
+    <div id="relief"><svg id="trails" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true"></svg><div id="nodes"></div></div>
+  </div></div>
+  <div id="routeList" hidden></div>
+  <footer>
+   <div id="selection" aria-live="polite"></div>
+   <button id="traverse" class="ice"><i data-icon="MountainSnow"></i><span>Massif complet<small id="seriesLength"></small></span></button>
+   <button id="go" class="action"><i data-icon="Play"></i>Jouer</button>
+  </footer>
+</section>
+<section id="hud" hidden aria-label="Descente">
+  <div id="racebar">
+    <div class="glass" id="timer"><i data-icon="Timer"></i><span id="clock">0:00,00</span></div>
+    <div class="glass" id="counter"><i data-icon="Star"></i><span id="nStars">0</span><small id="nTotal">/60</small></div>
+    <div class="glass" id="speed"><span id="km">0</span><small>km/h</small></div>
+    <button id="pause" class="disk" aria-label="Pause"><i data-icon="Pause"></i></button>
+  </div>
+  <div id="progress"><div id="distance"></div><i data-icon="Flag"></i></div>
+  <div id="infoRun"><span id="stage" hidden></span><span id="scoreRun" hidden></span><span id="turn" hidden></span></div>
+  <div id="objectsBar"><span id="metres"></span><span id="collected"></span></div>
+  <div id="notice" hidden></div>
+  <div id="countdown" hidden></div>
+  <div id="pads">
+    <div id="steerZone"><div id="stick"><i data-icon="ChevronLeft"></i><i data-icon="ChevronRight"></i><span id="thumb"></span></div></div>
+    <div id="actions">
+      <button class="pad" id="brake"><i data-icon="OctagonPause"></i>Frein</button>
+      <button class="pad" id="jump"><i data-icon="ChevronsUp"></i>Saut</button>
+    </div>
+  </div>
+</section>
+<div id="shade" hidden>
+ <section id="dialog" role="dialog" aria-modal="true" aria-labelledby="heading">
+  <button id="close" class="disk" aria-label="Fermer"><i data-icon="X"></i></button>
+  <h2 id="heading"></h2>
+  <div id="content"></div>
+ </section>
+</div>
+<div id="loading" role="status" hidden><span></span>Préparation de la piste…</div>
+</main>
+<script type="module" src="./js/game.js"></script>
+</body>
+</html>

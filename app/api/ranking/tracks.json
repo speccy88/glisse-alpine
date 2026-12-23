@@ -1,0 +1,117 @@
+[
+  {
+    "distance": 800,
+    "station": 84,
+    "classic": 60
+  },
+  {
+    "distance": 1150,
+    "station": 122,
+    "classic": 86
+  },
+  {
+    "distance": 1500,
+    "station": 161,
+    "classic": 113
+  },
+  {
+    "distance": 466.5,
+    "station": 45,
+    "classic": 23
+  },
+  {
+    "distance": 546.9,
+    "station": 45,
+    "classic": 17
+  },
+  {
+    "distance": 1796.5,
+    "station": 194,
+    "classic": 139
+  },
+  {
+    "distance": 1997,
+    "station": 200,
+    "classic": 61
+  },
+  {
+    "distance": 466.5,
+    "station": 50,
+    "classic": 24
+  },
+  {
+    "distance": 797,
+    "station": 96,
+    "classic": 142
+  },
+  {
+    "distance": 781.5,
+    "station": 91,
+    "classic": 63
+  },
+  {
+    "distance": 2496.5,
+    "station": 258,
+    "classic": 144
+  },
+  {
+    "distance": 1977,
+    "station": 200,
+    "classic": 159
+  },
+  {
+    "distance": 3491.5,
+    "station": 351,
+    "classic": 133
+  },
+  {
+    "distance": 2496.5,
+    "station": 224,
+    "classic": 124
+  },
+  {
+    "distance": 1977,
+    "station": 202,
+    "classic": 234
+  },
+  {
+    "distance": 795,
+    "station": 131,
+    "classic": 150
+  },
+  {
+    "distance": 1482,
+    "station": 143,
+    "classic": 210
+  },
+  {
+    "distance": 1977,
+    "station": 196,
+    "classic": 211
+  },
+  {
+    "distance": 1977,
+    "station": 235,
+    "classic": 350
+  },
+  {
+    "distance": 1977,
+    "station": 256,
+    "classic": 288
+  },
+  {
+    "distance": 1482,
+    "station": 155,
+    "classic": 139
+  },
+  {
+    "distance": 1482,
+    "station": 147,
+    "classic": 72
+  },
+  {
+    "distance": 792,
+    "station": 87,
+    "classic": 70
+  }
+]
