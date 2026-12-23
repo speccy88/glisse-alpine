@@ -1,0 +1,20 @@
+{
+  "name": "glisse-alpine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bundle": "esbuild src/game.js --bundle --format=esm --splitting --target=safari16.4,chrome110 --minify --outdir=dist/js",
+    "test": "esbuild test/physics.js --bundle --platform=node --outfile=node_modules/.cache/sim.cjs && node node_modules/.cache/sim.cjs"
+  },
+  "dependencies": {
+    "three": "0.182.0",
+    "@fontsource/nunito-sans": "^5.2.5",
+    "@fontsource/barlow-condensed": "^5.2.5",
+    "lucide": "^0.540.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  },
+  "license": "GPL-2.0-only"
+}
