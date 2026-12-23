@@ -28,6 +28,7 @@
         <button class="disk step" id="next" aria-label="Piste suivante"><i data-icon="ChevronRight"></i></button>
       </div>
       <button class="action play" id="play"><i data-icon="Play"></i>Jouer</button>
+      <button id="plan" class="ice"><i data-icon="MapIcon"></i>Plan des pistes</button>
       <div id="best" hidden></div>
     </div>
   </div>
@@ -37,6 +38,27 @@
     <button class="disk" id="settings" aria-label="Réglages"><i data-icon="Settings"></i></button>
   </nav>
 </section>
+<section id="atlas" aria-label="Plan des pistes" hidden>
+  <header>
+   <button class="disk" id="closeMap" aria-label="Retour au menu"><i data-icon="ChevronLeft"></i></button>
+   <h2>Plan des pistes</h2>
+   <div id="modes" role="group" aria-label="Mode de terrain">
+    <button id="station">Station</button><button id="classic">Classique</button>
+   </div>
+   <button id="listToggle" class="ice"><i data-icon="List"></i>Liste</button>
+  </header>
+  <div id="modeInfo"></div>
+  <div id="scrollPlan"><div id="paper">
+    <div id="ranges"></div>
+    <div id="relief"><svg id="trails" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true"></svg><div id="nodes"></div></div>
+  </div></div>
+  <div id="routeList" hidden></div>
+  <footer>
+   <div id="selection" aria-live="polite"></div>
+   <button id="traverse" class="ice"><i data-icon="MountainSnow"></i><span>Massif complet<small id="seriesLength"></small></span></button>
+   <button id="go" class="action"><i data-icon="Play"></i>Jouer</button>
+  </footer>
+</section>
 <section id="hud" hidden aria-label="Descente">
   <div id="racebar">
     <div class="glass" id="timer"><i data-icon="Timer"></i><span id="clock">0:00,00</span></div>
@@ -45,6 +67,7 @@
     <button id="pause" class="disk" aria-label="Pause"><i data-icon="Pause"></i></button>
   </div>
   <div id="progress"><div id="distance"></div><i data-icon="Flag"></i></div>
+  <div id="infoRun"><span id="stage" hidden></span><span id="scoreRun" hidden></span><span id="turn" hidden></span></div>
   <div id="notice" hidden></div>
   <div id="countdown" hidden></div>
   <div id="pads">

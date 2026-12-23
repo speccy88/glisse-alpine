@@ -7,44 +7,47 @@ import {Course} from './tux/game/course/course.ts'
 import {Control} from './tux/game/control.ts'
 import {Items} from './tux/game/items/items.ts'
 import {Item} from './tux/game/items/item.ts'
-export const routes = [
- {title:'Vallée des pins', level:'Facile', distance:800, width:10.8, grade:.455, bend:6.8, freq:52},
- {title:'Col du glacier', level:'Intermédiaire', distance:1150, width:9.7, grade:.507, bend:9.6, freq:46},
- {title:'Crête du nord', level:'Difficile', distance:1500, width:8.6, grade:.548, bend:11.5, freq:43}
-]
+import {routes} from './catalog.js'
+import {terrainFor,ice} from './terrain.js'
+export {routes}
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const {sin,cos,abs,hypot}=Math
 export const rand=n=>{let x=Math.sin(n*313.315+17)*9140.217;return x-Math.floor(x)}
 const starType={isCollectable:true,hasCollision:false,collisionDiameter:1},rockType={hasCollision:true,isCollectable:false,collisionDiameter:1}
-const snow={friction:.198,depth:.065,hasTrackmarks:true,name:'snow'}
-const powder={friction:.43,depth:.11,hasTrackmarks:true,name:'powder'}
-const ice={friction:.071,depth:.02,hasTrackmarks:false,name:'ice'}
-export function makeRace(index,sound=()=>{}){
- const route=routes[index], {grade,width,distance,bend,freq}=route
- const length=distance+200, start=20, mid=48, nx=65, ny=1+length/2, fields=[]
- const center=d=>mid+bend*(.76*sin(d/freq)+.34*sin(d/(freq*.56)))*clamp(d/115,0,1)
- const half=d=>width+1.22*sin(d/43)+.61*sin(d/19)
- const rise=d=>1.34*sin(d/32)+.41*sin(d/16)+.26*cos(d/9.3)
- function surface(x,d){
-   const dx=x-center(d), rim=Math.max(0,abs(dx)-half(d)+1.65)
-   return -(d+start)*grade+rise(d)+.09*sin(x*.59+d*.15)+.14*cos(x*.29-d*.09)+
-      rim*rim/(19+rim*2.1)*(1+.33*sin(d/10+x*.23)) + Math.max(0,rim-4)*.21*(1+sin(d/14-x*.25))
- }
- const material=(x,d)=>{
-  const dx=x-center(d)
-  if(abs(dx)>half(d)-.1)return powder
-  if(d>80&&sin(d/(15+index*2)+index)>[.85,.44,.67][index]&&abs(dx-sin(d/35)*3.5)<[2.8,4,3.6][index])return ice
-  return snow
- }
- for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-  const x=i*1.5,d=j*2-start,h=surface(x,d),a=surface(x-.5,d)-surface(x+.5,d),b=surface(x,d+.5)-surface(x,d-.5),r=hypot(a,b,1)
-  fields.push({point:[x,h,-d-start],normal:[a/r,1/r,b/r],terrain:material(x,d)})
- }
- const config={width:96,playWidth:92,length,startX:mid,startY:-start,finishBrake:9}
+export function makeRace(index,sound=()=>{},data=null,station=true){
+ const route=routes[index],{distance,grade,rank}=route
+ if(route.key&&!data)throw Error('Carte manquante')
+ const layout=terrainFor(route,data,station)
+ const {center,half,start,config,fields,nx,ny,objects,bounds,cuts,cutAt,grove}=layout
+ const mid=config.startX
  Object.assign(G,{courseConfig:config,state:GameState.RACING,course:new Course(nx,ny,fields),control:new Control(),player:new Player()})
  const course=G.course, control=G.control, p=G.player
- const height=(x,d)=>course.findYPosition(x,-d-start)
+ const height=(x,d)=>{
+  const cd=clamp(d,-start,config.length-start),cx=clamp(x,0,config.width)
+  return course.findYPosition(cx,-cd-start)-(d-cd)*grade
+ }
  const stars=[], rocks=[],boosts=[]
+ const trees=[],flags=[],trunks=[]
+ const addStar=(x,d)=>stars.push(new Item(starType,[x,height(x,d),-d-start],3.7,3.5))
+ for(const obj of objects){
+   const {x,d,type}=obj
+   if(d< -start||d>distance+65)continue
+   const cut=cutAt(d),[left,right]=bounds(d)
+   if(type==='HERRING'){
+    if(d>0&&d<=distance&&x>=left-1.5&&x<=right+1.5)addStar(clamp(x,left+.55,right-.55),d)
+   }else if(type==='FLAG'){
+    if(!station||!cut)flags.push({x,d})
+   }else if(type.startsWith('TREE')||type==='SHRUB'){
+    if(station&&(abs(x-center(d))<3.1||cut&&abs(x-cut.path(d))<3.45||d<40&&abs(x-center(d))<6))continue
+    trees.push({x,d,h:clamp(obj.height,.7,10),shrub:type==='SHRUB',bare:type==='TREE_BARREN',seed:23+trees.length,hit:Math.min(2.7,Math.max(1,obj.diameter*.4))})
+   }
+ }
+ trees.push(...grove)
+ for(const {x,d,h,hit} of trees){
+   const [lo,hi]=bounds(d)
+   if(x>=lo-1&&x<=hi+1)trunks.push(new Item(rockType,[x,height(x,d),-d-start],h,hit||1.28))
+ }
+ if(!data){
  const target=d=>center(d)+Math.min(1,Math.max(0,(d-50)/65))*(sin(d/(23-index*3))*(3.2+index*.4)+sin(d/37)*1.25)
  for(let d=15;d<distance-9;d+=11){
    if((d-15)/11%6===5)continue
@@ -58,22 +61,35 @@ export function makeRace(index,sound=()=>{}){
    add(dx)
    if(index===2&&i%3===1)add(Math.sign(dx)*(abs(dx)>4?abs(dx)-2.7:abs(dx)+2.7))
  }
- for(let d=69;d<distance-55;d+=133-index*10){
-   let x=target(d)
+ }
+ if(station){
+ for(const cut of cuts){
+   for(let d=cut.a+14;d<cut.b-13;d+=13)addStar(cut.path(d),d)
+   boosts.push({x:cut.path(cut.mid-7),d:cut.mid-7,used:false})
+ }
+ }
+ const path=d=>data?center(d):center(d)+Math.min(1,Math.max(0,(d-50)/65))*(sin(d/(23-rank*3))*(3.2+rank*.4)+sin(d/37)*1.25)
+ if(station||!data)for(let d=69;d<distance-55;d+=133-rank*10){
+   let x=path(d)
    if(!rocks.some(r=>abs(-r.position[2]-start-d)<14&&abs(r.position[0]-x)<3.4))boosts.push({x,d,used:false})
  }
- G.items=new Items(new Map([[starType,stars],[rockType,rocks]]))
- const state={index,route,distance,start,nx,ny,fields,course,control,p,height,center,half,material,stars,rocks,boosts,
+ if(station&&data){
+   for(let d=16;d<distance-10;d+=16)if(!stars.some(st=>abs(st.position[0]-center(d))<3&&abs(-st.position[2]-start-d)<11))addStar(center(d),d)
+ }
+ stars.sort((a,b)=>b.position[2]-a.position[2])
+ G.items=new Items(new Map([[starType,stars],[rockType,rocks.concat(trunks)]]))
+ const state={...layout,index,route,course,control,p,height,stars,rocks,boosts,trees,flags,spin:0,flip:0,trick:0,style:0,combo:0,points:0,airtime:0,shortcuts:0,cutFlash:0,activeCut:false,
  d:0,x:mid,y:height(mid,0),air:0,time:0,count:0,speed:0,steer:0,brake:0,bump:0,boost:0,flash:0,ended:false,step}
  const items=G.items
  G.soundPlayer={playSound:event=>{
-    if(event==='bump'){state.bump=.42;state.boost=0}
+    if(event==='bump'){state.bump=.42;state.boost=0;state.combo=0}
     if(event==='coin')state.flash=.32
     sound(event)
  }}
  p.init()
  p.velocity=[0,-grade*8,-8];p.refreshForce()
- let jumpQueue=0,jumpCooldown=0,wasFlying=false
+ let jumpQueue=0,jumpCooldown=0,wasFlying=false,stunt=0,spinTime=0,previousLand=-20,held=0
+ const {min,max}=Math
  function step(dt,input={}){
   if(state.ended)return
   const {d,x}=state, v=p.velocity,brake=!!input.brake
@@ -82,11 +98,18 @@ export function makeRace(index,sound=()=>{}){
   state.brake+=(+brake-state.brake)*(1-Math.exp(-dt*10))
   control.update({keyboardS:brake,keyboardW:!brake&&zspeed<9},{stickAngle:Math.asin(state.steer),isPointingBackward:brake,isPointingForward:!brake&&zspeed<9})
   // Snowboard edging: lateral grip supplements the original roll and friction forces.
-  const offset=x-center(d), tangent=(center(d+1)-center(d-1))*.5
-  const aim=tangent*zspeed+state.steer*(5.8+.246*Math.max(0,zspeed))*(brake?1.15:1)
+  const cut=cutAt(d),shift=cut?cut.side*(x-center(d)):0
+  state.activeCut=!!(cut&&shift>3.2&&abs(x-cut.path(d))<3.5)
+  if(cut&&!cut.used&&state.activeCut&&abs(d-cut.mid)<7){cut.used=true;state.shortcuts++;state.cutFlash=1.02;state.style+=250;sound('coin')}
+  const guide=state.activeCut?cut.path:center
+  const tangent=clamp((guide(d+3)-guide(d-3))/6,-.48,.48)
+  const [lo,hi]=bounds(d)
+  const assist=station&&data?clamp((guide(d)-x)*.62,-4.8,4.8)*(1-abs(dir)):0
+  const aim=assist+tangent*zspeed+state.steer*(5.8+.246*Math.max(0,zspeed))*(brake?1.15:1)
   const grip=state.air>.09?.85:course.findTerrain(x,-d-start)===ice?2.6:5.5
   v[0]+=(aim-v[0])*(1-Math.exp(-grip*dt))
-  if(Math.abs(offset)>half(d)-1.6)v[0]-=Math.sign(offset)*(Math.abs(offset)-half(d)+1.6)*dt*12
+  if(x>hi-1.45)v[0]-=(x-hi+1.45)*dt*12
+  if(x<lo+1.45)v[0]+=(lo+1.45-x)*dt*12
   if(input.jump)jumpQueue=.18
   jumpCooldown-=dt
   if(jumpQueue>0&&jumpCooldown<=0&&state.air<.06){
@@ -94,27 +117,57 @@ export function makeRace(index,sound=()=>{}){
     jumpQueue=0;jumpCooldown=.66;sound('jump')
   }
   jumpQueue-=dt
-  for(const key of ['boost','bump','flash'])state[key]=Math.max(0,state[key]-dt)
+  for(const key of ['boost','bump','flash','trick','cutFlash'])state[key]=Math.max(0,state[key]-dt)
   for(const pad of boosts)if(!pad.used&&Math.abs(pad.d-d)<2.2&&Math.abs(pad.x-x)<2&&state.air<.5){
     pad.used=true;state.boost=1.2;sound('boost')
-    const delta=Math.min(7.8,34+index*2-zspeed)
+    const delta=Math.min(7.8,34+rank*2-zspeed)
     if(delta>0){v[2]-=delta;v[1]-=delta*grade}
   }
   if(v[2]>-3.4)v[2]=-3.4
   if(v[2]<-38)v[2]=-38
   p.refreshForce()
   p.update(dt)
+  // Guard against backward bounce on tall faces in the imported elevation maps.
+  const minimum=(brake?2.8:data?6.3:3.15)*dt
+  if(-p.position[2]-start<d+minimum)p.position[2]=-start-d-minimum
   const nd=-p.position[2]-start
-  const bound=half(nd)+.18, noff=p.position[0]-center(nd)
-  if(abs(noff)>bound){
-   p.position[0]=center(nd)+Math.sign(noff)*bound
-   if(noff*p.velocity[0]>0)p.velocity[0]*=-.21
+  const [low,high]=bounds(nd),nxPos=clamp(p.position[0],low,high)
+  if(nxPos!==p.position[0]){p.velocity[0]*=-.12;p.position[0]=nxPos}
+  if(data){
+   const ground=height(nxPos,nd)
+   p.position[1]=clamp(p.position[1],ground-.19,ground+10)
+   p.velocity[1]=clamp(p.velocity[1],-32,10)
+   if(!brake&&p.velocity[2]>-9)p.velocity[2]=Math.max(-9,p.velocity[2]-dt*7)
   }
   if(p.velocity[2]>-3.4)p.velocity[2]=-3.4
   state.x=p.position[0];state.d=nd;state.y=height(state.x,nd);state.speed= Math.hypot(p.velocity[0],p.velocity[2],p.velocity[2]*grade)
   state.air=Math.max(0,p.position[1]-state.y)
+  if(state.air>.12){
+   state.airtime+=dt
+   held=input.held?held+dt:0
+   if(!stunt&&(input.trick||held>.15)){
+     stunt=input.trick||(dir<0?-1:1)
+     spinTime=0
+   }
+   if(stunt){
+     spinTime+=dt
+     const progress=min(1,spinTime/(stunt===2?.72:.62))
+     const angle=6.2831853*progress*progress*(3-2*progress)
+     if(stunt===2)state.flip=angle
+     else state.spin=angle*stunt
+   }
+  }
   if(state.air>.4)wasFlying=true
-  if(state.air<.04&&wasFlying){wasFlying=false;sound('land')}
+  if(state.air<.04){
+   if(wasFlying){wasFlying=false;sound('land')}
+   if(stunt&&spinTime>=(stunt===2?.7:.60)&&!state.bump){
+     state.combo=state.time-previousLand<4?min(5,state.combo+1):1;previousLand=state.time
+     state.points=(stunt===2?600:360)*state.combo
+     state.style+=state.points;state.trick=1.2;state.figure=stunt===2?'Salto':'360°'
+     sound('coin')
+   }
+   state.airtime=held=stunt=spinTime=state.spin=state.flip=0
+  }
   state.time+=dt
   state.count+=items.handleItemCollection()
   if(nd>=distance){state.ended=true;G.state=GameState.BREAKING;p.saveFinishSpeed()}

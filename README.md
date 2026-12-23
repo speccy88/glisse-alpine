@@ -1,6 +1,6 @@
 # Glisse alpine
 
-Glisse alpine est un jeu de planche à neige en français pour navigateur. Les trois pistes, le personnage, les sons synthétisés, les commandes et la scène 3D ont été créés pour ce projet. Les illustrations du menu et le panorama de montagnes ont été générés pour le jeu. Les fichiers WebP livrés sont les ressources de référence du projet.
+Glisse alpine est un jeu de planche à neige en français pour navigateur. La sélection comprend 20 pistes issues de TuxRacer.js et trois pistes conçues pour ce projet. Le personnage, les sons synthétisés, les commandes et la scène 3D ont été créés pour le jeu. Les illustrations du menu, la carte et les panoramas ont été générés pour ce projet. Les fichiers WebP livrés sont les ressources de référence du projet.
 
 ## Provenance du moteur
 
@@ -14,6 +14,16 @@ Les modules de calcul vectoriel, de matrices, de quaternions, de forces, du solv
 - src/race.js produit les champs de terrain, les objets et les accélérateurs. Il exécute la simulation à 90 Hz, avec une assistance de trajectoire et une impulsion de saut.
 - src/world.js construit les secteurs du terrain à partir de la même triangulation. Le rendu de Three.js sélectionne WebGPU puis WebGL 2. src/software.js dessine les mêmes maillages sur le processeur si aucun des deux n’est accessible. Ce dernier mode simplifie les textures, les ombres et la densité de la forêt.
 - src/rider.js construit et anime le panda roux. src/game.js pilote les menus, les entrées multitactiles et les sauvegardes locales. src/sound.js crée les effets sonores avec Web Audio.
+
+## Données des pistes et variantes
+
+Les 60 fichiers de dist/course et le fichier course-configs.ts sont repris sans changement de l’archive tux-racer-js-main.zip. Chaque piste conserve ses fichiers elevation.png, terrain.png et items.json. Le navigateur décode les données de la piste demandée. Le calcul du relief utilise le pas, la pente, l’échelle, la largeur jouable et la position de départ propres à cette piste. Les positions de collecte sont représentées par des étoiles. La caméra réduit la pente apparente à l’écran pour préserver la visibilité.
+
+Le mode Classique utilise les altitudes et les surfaces importées. La conduite sur planche, le personnage et les règles sont adaptés. Le mode Station recalcule une trajectoire à partir du relief, des arbres et des surfaces. Il adoucit certains murs, ajoute des bosses au maillage et insère des branches en neige rapide, des accélérateurs et des arbres. Les skieurs évitent le joueur et ne bloquent pas sa progression. Les bâtiments, les pylônes et les télésièges sont des éléments visuels.
+
+Le plan associe chaque numéro à une piste. Les pointillés symbolisent les variantes en sous-bois. Une piste peut en comporter plusieurs. Les destinations sont des interprétations artistiques. Le plan ne sert pas à s’orienter dans une vraie station. Le mode Massif complet enchaîne les pistes du sommet au village avec un écran de résultats entre les étapes. Rejouer une étape remplace son résultat avant de continuer.
+
+La commande npm test vérifie 15 scénarios de conduite et les 46 combinaisons de piste et de mode. Le test compare toutes les hauteurs des terrains classiques importés aux données PNG et vérifie le franchissement de chaque tiers des 86 raccourcis avec les commandes de conduite.
 
 ## Compilation et vérification
 
@@ -29,12 +39,16 @@ python3 -m http.server 8080 --directory dist
 Ouvrir http://localhost:8080/ sur le même ordinateur. Utiliser HTTPS pour un accès sur tablette. Le menu Réglages indique le moteur sélectionné. Pour mettre à jour l’archive téléchargeable, exécuter la commande suivante depuis le dossier racine avec l’utilitaire zip.
 
 ```sh
-zip -q -r dist/glisse-alpine-source.zip LICENSE README.md package.json package-lock.json src test dist/index.html dist/style.css dist/*.webp dist/*.woff2 dist/licenses
+zip -q -r dist/glisse-alpine-source.zip LICENSE README.md package.json package-lock.json src test dist/index.html dist/style.css dist/*.webp dist/*.woff2 dist/licenses dist/course dist/views
 ```
 
 ## Utilisation
 
 Choisir une piste, puis toucher Jouer. Les virages se font en déplaçant le curseur horizontal. Maintenir Frein pour ralentir. Toucher Saut pour franchir un rocher. Les zones bleues à chevrons accélèrent la planche. Les records de temps et d’étoiles sont enregistrés indépendamment dans le navigateur. Au clavier, utiliser les flèches gauche et droite, la flèche bas pour freiner, la barre d’espace pour sauter et Échap pour mettre en pause.
+
+Maintenir Saut pour un 360° ou glisser rapidement vers le haut pour un salto. Un deuxième appui en l’air ou la touche F lance également un salto. Un 360° réussi rapporte 360 points et un salto 600 points. Le multiplicateur augmente si deux réceptions réussies sont séparées de moins de quatre secondes, dans la limite de cinq. Un raccourci franchi au milieu vaut 250 points. Le temps et les points sont suivis séparément pour chaque mode.
+
+Ajouter #plan à l’adresse ouvre la carte. Ajouter ?course=bunny-hill#plan présélectionne Bunny Hill. Les identifiants reconnus correspondent aux noms des dossiers de dist/course.
 
 ## Crédits du moteur en amont
 
