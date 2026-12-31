@@ -1,0 +1,117 @@
+--- a/game/src/club.js
++++ b/game/src/club.js
+@@ -9,18 +9,9 @@
+ const types=['Gem','Snowflake','Bell']
+ const stageName=r=>'Piste '+stageNumber(r.id)+' · '+esc(r.title)
+ const scoreText=(r,sort,clock)=>sort==='time'?clock(r.time):sort==='count'?r.count+' ★':r.style+' pts'
+-const api='/api/ranking'
+-async function send(data){
+- const c=new AbortController(),t=setTimeout(()=>c.abort(),8000)
+- try{
+-  const r=await fetch(api+(typeof data==='string'?'?'+data:''),{signal:c.signal,cache:'no-store',...(typeof data==='string'?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})})
+-  const body=await r.json()
+-  if(!r.ok)throw Error(body.error)
+-  return body
+- }finally{clearTimeout(t)}
+-}
++// Édition GitHub Pages du 31 décembre 2026. Les records restent sur cet appareil.
+ export function createClub({store,prefs,select,chosen,modal,click,action,icon,save,dismiss,clock,updateAudio,audio,start}){
+- let activeRequest=0,session=null,scope='local',sort='time',track,station
++ let scope='local',sort='time',track,station
+  const statLine=p=>{const s=summary(p);return '<span class="totals">'+icon('Flag')+s.completed+'/23 '+icon('Target')+s.challenges+'/69 '+icon('Gem')+s.objects+'/69</span>'}
+  function renderHeader(){
+    $('profile').innerHTML=face(prefs.avatar)+'<span class="profileName"><strong>'+esc(prefs.name)+'</strong><small>'+icon('Flag')+summary(prefs).completed+' / 23</small></span>'+icon('ChevronDown')
+@@ -125,53 +116,20 @@
+    $('ranked').innerHTML=list.length?list.map((row,i)=>'<div class="leader '+(row.mine||row.id===prefs.id?'mine':'')+'"><b>'+(i+1)+'</b>'+face(row.avatar)+'<span>'+esc(row.alias)+'</span><strong>'+scoreText(row,sort,clock)+'</strong></div>').join(''):
+    '<div class="emptyBoard">'+icon('Trophy')+'Aucune descente enregistrée sur cette piste dans ce mode.</div>'
+  }
+- async function updateRows(){
+-  const element=$('ranked'),no=++activeRequest,profile=prefs.id
+-  if(scope==='local'){store.sync();rows(localRows(store.players,track,station,sort));$('rankInfo').textContent='Les records de chaque profil sont séparés par piste et par mode.';return}
+-  element.textContent='Chargement du classement…'
+-  try{
+-    const b=await send(new URLSearchParams({profile,track,mode:station?'station':'classic',sort}).toString())
+-    if(!element.isConnected||no!==activeRequest)return
+-    if(b.signedIn){prefs.alias=b.alias||'';save()}
+-    rows(b.rows)
+-    $('rankInfo').textContent='Les 30 meilleurs résultats de cette piste sont affichés pour le mode choisi.'
+-    if(!b.signedIn){
+-      $('social').innerHTML='<a class="option" href="/signin-with-chatgpt?return_to=%2F%23classement" target="_top">Se connecter à ChatGPT pour participer</a>';return
+-    }
+-    $('social').innerHTML=b.alias?'<div class="subcopy">Ton pseudo public est <strong>'+esc(b.alias)+'</strong>.</div><button class="flat" id="unshare">Retirer mes scores en ligne</button>':
+-    '<div class="subcopy">En participant, tu publies tes prochains records avec un pseudo automatique et ton avatar. Ton nom reste sur cet appareil.</div>'+action('share','Participer en ligne','Trophy',true)
+-    if(b.alias)click('unshare',()=>{
+-      $('social').innerHTML='<p>Retirer les scores en ligne de ce profil pour toutes les pistes ? Tes résultats locaux seront conservés.</p><div class="row">'+action('cancelRemove','Annuler','X')+action('remove','Retirer','Trash2')+'</div>'
+-      click('cancelRemove',drawBoard);click('remove',()=>change('leave'))
+-    })
+-    else click('share',()=>change('join'))
+-    async function change(actionName){
+-     $('social').textContent='Mise à jour…'
+-     try{
+-      const reply=await send({action:actionName,profile,avatar:prefs.avatar})
+-      if(profile===prefs.id){prefs.alias=reply.alias||'';save()}
+-      if(element.isConnected)drawBoard()
+-     }catch(e){if(element.isConnected)$('social').textContent=e.message==='profile_limit'?'La limite de 12 profils en ligne par compte est atteinte.':'Échec de la mise à jour. Vérifie ta connexion et réessaie.'}
+-    }
+-  }catch{
+-    if(element.isConnected){element.innerHTML='<div class="subcopy">Le classement en ligne est indisponible. Tes records locaux restent accessibles.</div>'+action('retryBoard','Réessayer','RotateCcw');click('retryBoard',drawBoard)}
+-  }
++ function updateRows(){
++   if(scope==='local'){
++     store.sync()
++     rows(localRows(store.players,track,station,sort))
++     $('rankInfo').textContent='Les records de chaque profil sont séparés par piste et par mode.'
++     return
++   }
++   document.querySelector('.boardControls').hidden=true
++   document.querySelector('.boardControls').style.display='none'
++   $('tabtime').parentElement.style.display='none'
++   $('social').innerHTML='<div class="subcopy">Sur GitHub Pages, tes records restent sur cet appareil. Le classement en ligne et ses profils sont sur le site d’origine. Les deux sauvegardes sont séparées.</div><a class="option" href="https://glisse-alpine.nice-goose-5646.chatgpt.site/#classement" target="_blank" rel="noopener">Ouvrir le classement en ligne ↗</a>'
+  }
+- function begin(r){
+-   const profile=prefs.id
+-   session=prefs.alias?{profile,ticket:send({action:'begin',profile,track:r.index,mode:r.station?'station':'classic'}).then(x=>x.ticket).catch(()=>null)}:null
+- }
+- async function submit(r,el){
+-   if(!session||!el)return
+-   const {ticket,profile}=session
+-   el.textContent='Envoi du résultat…'
+-   try{
+-    const value=await ticket
+-    if(!value)throw Error()
+-    await send({action:'finish',profile,ticket:value,time:r.time,count:r.count,style:r.style})
+-    el.textContent='Résultat envoyé au classement en ligne.'
+-   }catch{el.textContent='Résultat local uniquement. Vérifie ta connexion au classement.'}
+- }
++ function begin(){}
++ function submit(){}
+  click('profile',profiles);click('missions',challenges);click('ranking',board);click('best',challenges)
+  return {renderHeader,profiles,blocked,challenges,outfits,board,begin,submit}
+ }
+--- a/game/src/game.js
++++ b/game/src/game.js
+@@ -149,7 +149,7 @@
+  '<div class="muted">Révision 8d2a6ae · Adaptation du 23 décembre 2026. Les 20 pistes importées utilisent les cartes de TuxRacer.js fournies pour cette adaptation. Les trois autres pistes, le panda roux, les massifs illustrés et les commandes ont été créés pour Glisse alpine.</div>'+
+  '<div>« Cipher » et « Funk Game Loop » de <a href="https://incompetech.com" target="_blank" rel="noopener">Kevin MacLeod</a>, sous <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">licence CC BY 4.0</a>, réencodés en MP3. <a href="./licenses/musique.txt" target="_blank">Crédits musicaux</a></div>'+
+  '<div>« Menu de la station » et « Descente alpine » sont des compositions originales sous <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.fr" target="_blank" rel="noopener">CC0</a>. <a href="./compositions.zip" download>Partitions et code source des musiques (ZIP)</a></div>'+
+- '<a href="./glisse-alpine-source.zip" download>Code source complet (ZIP)</a><a href="./licenses/GPL-2.0.txt" target="_blank">Licence GNU GPL v2</a>'+
++ '<a href="./glisse-alpine-source.zip" download>Code source d’origine (ZIP)</a><a href="./adaptation-pages.patch" download>Modifications GitHub Pages du 31 décembre 2026 (patch)</a><a href="./licenses/GPL-2.0.txt" target="_blank">Licence GNU GPL v2</a>'+
+  '<div class="muted">Autres licences · '+['three','lucide','nunito-sans','barlow-condensed'].map((v,i)=>'<a target="_blank" href="./licenses/'+v+'.txt">'+['Three.js','Lucide','Nunito Sans','Barlow Condensed'][i]+'</a>').join(', ')+'</div>'+
+  action('return','Retour','Check',true))
+  click('return',settings)
+--- a/game/index.html
++++ b/game/index.html
+@@ -7,10 +7,10 @@
+ <meta name="apple-mobile-web-app-capable" content="yes">
+ <title>Glisse alpine</title>
+ <meta name="apple-mobile-web-app-title" content="Glisse alpine">
+-<meta name="description" content="Jeu de planche à neige sur 23 pistes avec défis et classements.">
++<meta name="description" content="Jeu de planche à neige sur 23 pistes avec défis et records locaux.">
+ <meta property="og:title" content="Glisse alpine">
+-<meta property="og:description" content="Jeu de planche à neige sur 23 pistes avec défis et classements.">
+-<meta property="og:image" content="https://glisse-alpine.nice-goose-5646.chatgpt.site/icons/panda-512.png">
++<meta property="og:description" content="Jeu de planche à neige sur 23 pistes avec défis et records locaux.">
++<meta property="og:image" content="https://speccy88.github.io/glisse-alpine/icons/panda-512.png">
+ <meta property="og:image:alt" content="Panda roux de Glisse alpine portant des lunettes de ski">
+ <link rel="icon" href="./favicon.ico" sizes="any">
+ <link rel="icon" href="./icons/panda-32.png" sizes="32x32" type="image/png">
